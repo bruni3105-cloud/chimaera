@@ -1,0 +1,13 @@
+{
+  "name": "Chimära – Die Eklipse von Asterien",
+  "short_name": "Chimära",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#120a18",
+  "theme_color": "#120a18",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
