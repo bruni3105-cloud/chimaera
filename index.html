@@ -4525,7 +4525,7 @@ async function titleScreen(){
     const k=await listMenu({items,w:210,x:135,y:VH-14-items.length*26-12,rows:items.length,cancel:false,rh:26});
     const lbl=items[k].label;
     if(lbl==='Spielstand übertragen'){await saveTransfer();continue;}
-    if(lbl==='Weiterspielen'){applySave(save);TITLE.on=false;await fadeTo(1,300);loadMap(G.map,G.x,G.y,G.dir);G.started=true;await fadeTo(0,300);return;}
+    if(lbl==='Weiterspielen'){applySave(save);TITLE.on=false;await fadeTo(1,300);loadMap(G.map,G.x,G.y,G.dir);safeSpot();G.started=true;await fadeTo(0,300);return;}
     if(save&&await ask('Dein gespeicherter Spielstand wird überschrieben, sobald du speicherst. Neu beginnen?')!==0)continue;
     await newGame();return;
   }
@@ -6028,7 +6028,12 @@ function addNewEncounters(){
     if(wx&&(m.wpool||[]).some(p=>p[0]===wx))ent[5]=wx;
     m.enc.push(ent);}
 }
-function buildWorld(){buildAkt1();buildAkt2();buildExtra();buildSafari();addNewEncounters();for(const id in MAPS)fixReach(MAPS[id]);applyPuzzles();buildArcade();rebalanceDragons();}
+function buildWorld(){
+  // Die Welt wird immer gleich aufgebaut: während des Aufbaus liefert Math.random eine feste Zahlenfolge.
+  const orig=Math.random;Math.random=mulberry(20261216);
+  try{buildAkt1();buildAkt2();buildExtra();buildSafari();addNewEncounters();for(const id in MAPS)fixReach(MAPS[id]);applyPuzzles();buildArcade();rebalanceDragons();}
+  finally{Math.random=orig;}
+}
 /* ===== Safari-Zone: Savanne + Sumpfwald, betreten am Kaktuspass (Route 14) ===== */
 IT('ball',[['Safaribann',{ball:1.5,d:'Ein Bannstein, der nur in der Safari-Zone wirkt.'}]]);
 BALLCOL.Safaribann='#8ad040';
@@ -6574,6 +6579,16 @@ async function saveTransfer(){
     try{const o=await unpackSave(v);if(readSave()&&await ask('Der Spielstand auf diesem Gerät wird ersetzt. Fortfahren?')!==0)return;
       localStorage.setItem(SAVE_KEY,JSON.stringify(o));sfx('item');await say(`Spielstand übernommen: ${o.name}, ${(o.badges||[]).filter(Boolean).length} Orden. Das Spiel startet neu.`);location.reload();}
     catch(e){await say('Dieser Code funktioniert leider nicht. Bitte den ganzen Code kopieren.');}}
+}
+
+/* Spielstand-Sicherung: steht die Figur nach dem Laden auf einem Hindernis, rückt sie auf das nächste freie Feld. */
+function safeSpot(){
+  const m=W.m,p=W.p;if(!m||!p)return;
+  const free=(x,y)=>x>=0&&y>=0&&x<m.w&&y<m.h&&!m.solid(x,y)&&!npcAt(x,y);
+  if(free(p.x,p.y))return;
+  const seen=new Set([p.x+','+p.y]),q=[[p.x,p.y]];
+  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[0,1],[1,0],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(seen.has(k)||nx<0||ny<0||nx>=m.w||ny>=m.h)continue;seen.add(k);
+    if(free(nx,ny)){p.x=nx;p.y=ny;if(p.px!==undefined){p.px=nx;p.py=ny;}return;}q.push([nx,ny]);}}
 }
 'use strict';
 /* ============ START, NEUES SPIEL, HAUPTSCHLEIFE ============ */
