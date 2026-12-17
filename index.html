@@ -298,7 +298,7 @@ async function showMsg(text,opt={}){
       if(st.done&&!opt.auto){const b=Math.sin(performance.now()/180)*2;ctx.save();ctx.fillStyle='#f2c230';ctx.beginPath();ctx.moveTo(VW-34,y+bh-22+b);ctx.lineTo(VW-24,y+bh-22+b);ctx.lineTo(VW-29,y+bh-14+b);ctx.fill();ctx.restore();}
     });
     Input.clear();
-    while(st.n<full.length){st.n+=opt.fast?3:1.4;if(st.n>full.length)st.n=full.length;await frame();if(Input.take('a')||Input.take('b')){st.n=full.length;}}
+    while(st.n<full.length){const ts=G.opt&&G.opt.txt;if(ts==='sofort'){st.n=full.length;break;}st.n+=opt.fast?3:ts==='langsam'?.8:ts==='schnell'?3:1.4;if(st.n>full.length)st.n=full.length;await frame();if(Input.take('a')||Input.take('b')){st.n=full.length;}}
     st.done=true;
     if(opt.auto)await sleep(opt.auto);else{await Input.next(['a','b']);sfx('select');}
     popOv(ov);
@@ -359,11 +359,11 @@ const CHART={
   Pflanze:{Feuer:.5,Wasser:2,Pflanze:.5,Gift:.5,Erde:2,Flug:.5,Käfer:.5,Gestein:2,Drache:.5,Stahl:.5},
   Eis:{Feuer:.5,Wasser:.5,Pflanze:2,Eis:.5,Erde:2,Flug:2,Drache:2,Stahl:.5},
   Kampf:{Normal:2,Eis:2,Gift:.5,Flug:.5,Psycho:.5,Käfer:.5,Gestein:2,Geist:0,Unlicht:2,Stahl:2,Licht:.5},
-  Gift:{Pflanze:2,Gift:.5,Erde:.5,Gestein:.5,Geist:.5,Stahl:0,Licht:2},
+  Gift:{Wasser:2,Pflanze:2,Gift:.5,Erde:.5,Gestein:.5,Geist:.5,Stahl:0,Licht:2},
   Erde:{Feuer:2,Elektro:2,Pflanze:.5,Gift:2,Flug:0,Käfer:.5,Gestein:2,Stahl:2},
   Flug:{Elektro:.5,Pflanze:2,Kampf:2,Käfer:2,Gestein:.5,Stahl:.5},
   Psycho:{Kampf:2,Gift:2,Psycho:.5,Unlicht:0,Stahl:.5},
-  Käfer:{Feuer:.5,Pflanze:2,Kampf:.5,Gift:.5,Flug:.5,Psycho:2,Geist:.5,Unlicht:2,Stahl:.5,Licht:.5},
+  Käfer:{Feuer:.5,Pflanze:2,Flug:.5,Psycho:2,Geist:.5,Unlicht:2,Stahl:.5,Licht:.5},
   Gestein:{Feuer:2,Eis:2,Kampf:.5,Erde:.5,Flug:2,Käfer:2,Stahl:.5},
   Geist:{Normal:0,Psycho:2,Geist:2,Unlicht:.5},
   Drache:{Drache:2,Stahl:.5,Licht:0},
@@ -2045,6 +2045,7 @@ async function warpTo(id,x,y,dir,o={}){
   try{
     if(!o.quick){await fadeTo(1,260);}else FX.fade=1;
     loadMap(id,x,y,dir);
+    if(typeof mapReady==='function')await mapReady(W.m);
     await frame();await fadeTo(0,260);
     if(W.m.town&&typeof outbreakNews==='function')await outbreakNews();
   }finally{W.lock--;}
@@ -3353,10 +3354,10 @@ function foeChoose(foe,ally,trainer){
     else if(mv.fx.buff)sc=foe.stg[mv.fx.buff[0]]<1?55:0;
     else if(mv.fx.debuff)sc=ally.stg[mv.fx.debuff[0]]>-1?40:0;
     else sc=10;
-    sc*=.85+Math.random()*.3;
+    const df=G.opt&&G.opt.diff;sc*=df==='schwer'?.95+Math.random()*.1:.85+Math.random()*.3;
     if(sc>bs){bs=sc;best=o;}
   }
-  return Math.random()<.85?best.i:pick(opts).i;
+  const df=G.opt&&G.opt.diff;return Math.random()<(df==='schwer'?1:df==='leicht'?.55:.85)?best.i:pick(opts).i;
 }
 function speedOf(m){return m.spe*stageMul(m.stg.spe)*(m.st==='par'?.5:1)*(itemOf(m).band?.9:1);}
 
@@ -3634,7 +3635,7 @@ async function runBattle(o){
         if(!free){act={t:'move',i:'struggle'};break;}
         const k=await moveMenu(ally);if(k>=0)act={t:'move',i:k};
       }else if(c===1){
-        const it=await bagMenu({battle:true,canCatch:BS.wild});
+        const it=await bagMenu({battle:true,canCatch:BS.wild&&nzCanCatch(foe)});
         if(it){
           const d=ITEMS[it];
           if(d.ball){act={t:'ball',name:it};}
@@ -3712,7 +3713,7 @@ async function runBattle(o){
       await bm(`${lblOf(foe,true)} wurde besiegt!`,900);
       // EP
       const s=SP[foe.sid];const avgL=Math.max(1,[...parts].filter(m=>m.hp>0).reduce((a,m)=>a+m.lv,0)/Math.max(1,[...parts].filter(m=>m.hp>0).length));
-      const total=Math.floor((s.yield*foe.lv/5)*Math.pow((2*foe.lv+10)/(foe.lv+avgL+10),2.5)*(o.trainer?1.5:1))+1;
+      const total=Math.floor((s.yield*foe.lv/5)*Math.pow((2*foe.lv+10)/(foe.lv+avgL+10),2.5)*(o.trainer?1.5:1)*expMul())+1;
       const alive=[...parts].filter(m=>m.hp>0);
       if(alive.length&&!o.noExp){const each=Math.max(1,Math.floor(total/alive.length));
         for(const m of alive){const g=Math.floor(each*(itemOf(m).lucky?1.5:1));await bm(`${monName(m)} erhält ${g} EP!`,650);await gainExp(m,g,true);}
@@ -3891,7 +3892,7 @@ async function runDouble(o){
     for(let i=0;i<2;i++){const f=D.foes[i];if(!f||f.hp>0||!f._slot)continue;
       await faintOut(f);await bm(`${monName(f)} (Gegner) wurde besiegt!`,800);delete f._slot;D.foes[i]=null;
       const s=SP[f.sid],act=D.allies.filter(m=>m&&m.hp>0);
-      if(act.length){const avgL=act.reduce((a,m)=>a+m.lv,0)/act.length;const total=Math.floor((s.yield*f.lv/5)*Math.pow((2*f.lv+10)/(f.lv+avgL+10),2.5)*1.5)+1;const each=Math.max(1,Math.floor(total/act.length));
+      if(act.length){const avgL=act.reduce((a,m)=>a+m.lv,0)/act.length;const total=Math.floor((s.yield*f.lv/5)*Math.pow((2*f.lv+10)/(f.lv+avgL+10),2.5)*1.5*expMul())+1;const each=Math.max(1,Math.floor(total/act.length));
         for(const m of act){await bm(`${monName(m)} erhält ${each} EP!`,600);await gainExp(m,each,true);}}
       if(fnext<foes.length){await sendIn(D,'f',i,foes[fnext++],`${o.trainer.name} schickt ${monName(foes[fnext-1])} in den Kampf!`);await onEnter(D.foes[i],true);}
     }
@@ -4150,7 +4151,7 @@ function applySave(s){
 /* ---- Items anwenden ---- */
 function applyItem(name,mon){
   const d=ITEMS[name],no={ok:false,msg:'Das hätte keine Wirkung.'};
-  if(d.revive){if(mon.hp>0)return no;mon.hp=Math.max(1,Math.floor(mon.mhp*d.revive));mon.st=null;return{ok:true,msg:`${monName(mon)} ist wieder bei Kräften!`};}
+  if(d.revive){if(mon.hp>0)return no;if(G.opt&&G.opt.nz)return{ok:false,msg:'Nuzlocke-Regel: Besiegte Chimären kehren nicht zurück.'};mon.hp=Math.max(1,Math.floor(mon.mhp*d.revive));mon.st=null;return{ok:true,msg:`${monName(mon)} ist wieder bei Kräften!`};}
   if(d.heal){if(mon.hp<=0)return no;const needC=d.cure&&mon.st;if(mon.hp>=mon.mhp&&!needC)return no;const b=mon.hp;mon.hp=Math.min(mon.mhp,mon.hp+d.heal);if(d.cure){mon.st=null;mon.slp=0;}return{ok:true,msg:mon.hp>b?`${monName(mon)} erholt sich um ${mon.hp-b} KP.`:`${monName(mon)} ist wieder gesund.`};}
   if(d.cure){if(!mon.st||mon.hp<=0||(d.cure!=='all'&&d.cure!==mon.st))return no;mon.st=null;mon.slp=0;return{ok:true,msg:`${monName(mon)} ist wieder gesund!`};}
   if(d.pp){if(!mon.moves.some(x=>x.pp<x.mpp))return no;mon.moves.forEach(x=>x.pp=Math.min(x.mpp,x.pp+d.pp));return{ok:true,msg:`Die AP von ${monName(mon)} wurden aufgefüllt.`};}
@@ -4343,7 +4344,7 @@ async function openMenu(){
   sfx('select');
   for(;;){
     const fly=canFly();
-    const items=[{label:'Chimären',k:'team'},{label:'Beutel',k:'bag'},{label:'Kodex',k:'dex'},{label:'Karte',k:'map'},{label:'Aufträge',k:'quest'},{label:'Ausweis',k:'card'},{label:'Chronik',k:'chron'}];
+    const items=[{label:'Chimären',k:'team'},{label:'Beutel',k:'bag'},{label:'Kodex',k:'dex'},{label:'Karte',k:'map'},{label:'Aufträge',k:'quest'},{label:'Ausweis',k:'card'},{label:'Chronik',k:'chron'},{label:'Optionen',k:'opt'}];
     if(fly)items.push({label:'Fliegen',col:'#9ad0ff',k:'fly'});
     items.push({label:'Speichern',k:'save'},{label:muted?'Ton: Aus':'Ton: An',k:'mute'},{label:'Schließen',k:'close'});
     const k0=await listMenu({items,w:150,x:VW-162,y:8,rows:items.length,rh:21,title:dayPhase(),cancel:true});
@@ -4351,7 +4352,7 @@ async function openMenu(){
     if(k==='close')return;
     if(k==='fly'){if(await flyMenu())return;continue;}
     if(k==='team')await teamScreen();else if(k==='bag')await worldBag();else if(k==='dex')await dexScreen();else if(k==='map')await regionScreen();
-    else if(k==='quest')await questScreen();else if(k==='card')await cardScreen();else if(k==='chron')await chronikScreen();
+    else if(k==='quest')await questScreen();else if(k==='card')await cardScreen();else if(k==='chron')await chronikScreen();else if(k==='opt')await optionsScreen();
     else if(k==='save'){if(await ask('Möchtest du den Spielstand speichern?')===0){if(saveGame()){sfx('item');await say('Spielstand gespeichert!');}else await say('Speichern ist hier leider nicht möglich.');}}
     else if(k==='mute'){muted=!muted;if(muted)Music.stop();else{Music.play(W.m.music);}}
   }
@@ -4525,7 +4526,7 @@ async function titleScreen(){
     const k=await listMenu({items,w:210,x:135,y:VH-14-items.length*26-12,rows:items.length,cancel:false,rh:26});
     const lbl=items[k].label;
     if(lbl==='Spielstand übertragen'){await saveTransfer();continue;}
-    if(lbl==='Weiterspielen'){applySave(save);TITLE.on=false;await fadeTo(1,300);loadMap(G.map,G.x,G.y,G.dir);safeSpot();G.started=true;await fadeTo(0,300);return;}
+    if(lbl==='Weiterspielen'){applySave(save);TITLE.on=false;await fadeTo(1,300);loadMap(G.map,G.x,G.y,G.dir);safeSpot();await mapReady(W.m);G.started=true;await fadeTo(0,300);return;}
     if(save&&await ask('Dein gespeicherter Spielstand wird überschrieben, sobald du speicherst. Neu beginnen?')!==0)continue;
     await newGame();return;
   }
@@ -6189,12 +6190,12 @@ let RARE_POOL=null;
 function rarePool(){
   if(RARE_POOL)return RARE_POOL;RARE_POOL={};
   for(const k in MAPS){const m=MAPS[k];if(!m.enc||m.safari)continue;
-    m.enc.forEach(e=>{const s=SPN[e[0]];if(!s||s.pos!==0||s.ft.includes('legend'))return;if((e[3]||10)<=6)RARE_POOL[e[0]]=Math.min(RARE_POOL[e[0]]||999,e[1]);});}
+    m.enc.forEach(e=>{const s=SPN[e[0]];if(!s||s.pos!==0||s.ft.includes('legend')||s.types.includes('Drache'))return;if((e[3]||10)<=6)RARE_POOL[e[0]]=Math.min(RARE_POOL[e[0]]||999,e[1]);});}
   return RARE_POOL;
 }
 function outbreakToday(){
   const day=dayNum();
-  if(G.ob&&G.ob.day===day)return G.ob;
+  if(G.ob&&G.ob.day===day&&!(SPN[G.ob.sp]&&SPN[G.ob.sp].types.includes('Drache')))return G.ob;
   const routes=Object.keys(G.vroute||{}).filter(id=>{const m=MAPS[id];return m&&m.enc&&m.enc.length&&!m.safari&&!m.indoor&&!m.town;});
   if(!routes.length||!flag('starter'))return null;
   const R=mulberry(day*7919+(G.tid||7));
@@ -6222,12 +6223,15 @@ function st(){G.st=G.st||{wild:0,trWin:0,caught:0,evo:0,shiny:0,lose:0,ob:0};ret
   const _rb=runBattle;
   runBattle=async function(o){
     const S=st();if(!o.trainer&&o.foes&&o.foes[0]&&o.foes[0].shiny)S.shiny++;
+    if(o.foes)o.foes=o.foes.map(f=>diffLevel(f,!!o.trainer));
+    nzStart(o);
     const r=await _rb(o);
     if(r==='win'){if(o.trainer)S.trWin++;else S.wild++;}else if(r==='caught'){S.caught++;if(o.outbreak)S.ob++;}else if(r==='lose')S.lose++;
+    await nzAfter(r);
     return r;
   };
   const _rd=runDouble;
-  runDouble=async function(o){const r=await _rd(o);if(r==='win')st().trWin++;else if(r==='lose')st().lose++;return r;};
+  runDouble=async function(o){if(o.foes)o.foes=o.foes.map(f=>diffLevel(f,true));const r=await _rd(o);if(r==='win')st().trWin++;else if(r==='lose')st().lose++;await nzAfter(r);return r;};
   const _ev=evolveMon;
   evolveMon=async function(m,toId){const before=m.sid;const r=await _ev(m,toId);if(m.sid!==before)st().evo++;return r;};
 }
@@ -6403,10 +6407,12 @@ async function chronikScreen(){
         const rows=[['Spielzeit',`${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')} h`],['Schritte',(G.steps||0).toLocaleString('de-DE')],
           ['Wilde Chimären besiegt',S.wild],['Chimären gebunden',S.caught],['Trainer besiegt',S.trWin],['Entwicklungen',S.evo],
           ['Schillernde gesehen',S.shiny],['Aus Massenauftreten',S.ob],['Niederlagen',S.lose],['Kodex',`${Object.keys(G.caught).length} gebunden · ${Object.keys(G.seen).length} gesehen`],
-          ['Champion-Titel',hof.length]];
-        rows.forEach(([a,b],i)=>{const y=54+i*20;T(a,40,y,{size:12,col:'#c8b8e0',sh:false});T(String(b),VW-40,y,{size:13,al:'right'});ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(40,y+17,VW-80,1);});
+          ['Champion-Titel',hof.length],
+          ['Nuzlocke',(G.opt&&G.opt.nz?'aktiv':'aus')+((G.nzGrave||[]).length?` · Gedenkstätte: ${G.nzGrave.slice(-3).map(g=>g.nick||SP[g.sid].name).join(', ')}${G.nzGrave.length>3?' …':''}`:'')]];
+        const SCH={leicht:'Leicht',normal:'Normal',schwer:'Schwer'};T('Schwierigkeit: '+(SCH[G.opt&&G.opt.diff]||'Normal'),VW/2,40,{size:10,al:'center',col:'#9aa6c8',sh:false});
+        rows.forEach(([a,b],i)=>{const y=54+i*18;T(a,40,y,{size:11,col:'#c8b8e0',sh:false});T(String(b),VW-40,y,{size:12,al:'right'});ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(40,y+15,VW-80,1);});
         const ob=G.ob&&G.ob.day===dayNum()?G.ob:null;
-        T(ob?`Heute: Massenauftreten von ${ob.sp} auf „${MAPS[ob.map].name}“`:'Heute: kein Massenauftreten gemeldet',VW/2,280,{size:11,al:'center',col:'#ffe27a'});
+        T(ob?`Heute: Massenauftreten von ${ob.sp} auf „${MAPS[ob.map].name}“`:'Heute: kein Massenauftreten gemeldet',VW/2,282,{size:11,al:'center',col:'#ffe27a'});
       }else{
         const e=hof[pg-1];T('RUHMESHALLE',VW/2,22,{size:18,al:'center',col:'#ffe9a0',font:TITLEFONT});
         T(`Eintrag ${pg} · ${new Date(e.date).toLocaleDateString('de-DE')} · Spielzeit ${Math.floor(e.time/3600)}:${String(Math.floor(e.time%3600/60)).padStart(2,'0')} h`,VW/2,48,{size:11,al:'center',col:'#cfd6ee',sh:false});
@@ -6590,6 +6596,85 @@ function safeSpot(){
   while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[0,1],[1,0],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(seen.has(k)||nx<0||ny<0||nx>=m.w||ny>=m.h)continue;seen.add(k);
     if(free(nx,ny)){p.x=nx;p.y=ny;if(p.px!==undefined){p.px=nx;p.py=ny;}return;}q.push([nx,ny]);}}
 }
+
+/* ---------- Optionen: Schwierigkeit, Textgeschwindigkeit, Nuzlocke, Grafik ---------- */
+function opt(){G.opt=G.opt||{};G.opt.diff=G.opt.diff||'normal';G.opt.txt=G.opt.txt||'normal';return G.opt;}
+function expMul(){const d=G.opt&&G.opt.diff;return d==='leicht'?1.3:1;}
+function diffLevel(m,trainer){
+  const d=G.opt&&G.opt.diff;if(!m||!d||d==='normal'||m._dl)return m;
+  const dl=d==='leicht'?(trainer?-2:-1):(trainer?3:1);const lv=clamp(m.lv+dl,2,100);if(lv===m.lv)return m;
+  const n=mkMon(SP[m.sid].name,lv);n.shiny=m.shiny;if(m.nick)n.nick=m.nick;n._dl=1;return n;
+}
+/* Nuzlocke */
+let NZ_OK=false;
+function nzStart(o){
+  NZ_OK=false;if(!(G.opt&&G.opt.nz)||o.trainer||!W.m||o.noLose)return;
+  G.nzArea=G.nzArea||{};const id=(W.m.id||'').replace(/_\d+$/,'');
+  if(!G.nzArea[id]){G.nzArea[id]=1;NZ_OK=true;}
+}
+function nzCanCatch(foe){if(!(G.opt&&G.opt.nz))return true;return NZ_OK||!!(foe&&foe.shiny);}
+async function nzAfter(r){
+  if(!(G.opt&&G.opt.nz))return;
+  if(r==='lose'){G.opt.nz=false;st().nzFail=(st().nzFail||0)+1;
+    await say(['Dein Nuzlocke-Lauf ist gescheitert. Alle deine Chimären sind gefallen.','Das Abenteuer geht ohne Nuzlocke-Regeln weiter. In den Optionen kannst du einen neuen Lauf beginnen.'],{name:'Nuzlocke'});return;}
+  const dead=G.party.filter(m=>m.hp<=0);if(!dead.length)return;
+  G.nzGrave=G.nzGrave||[];
+  for(const m of dead){G.nzGrave.push({sid:m.sid,nick:m.nick||null,lv:m.lv,map:W.m?W.m.name:'',date:Date.now()});}
+  G.party=G.party.filter(m=>m.hp>0);
+  await say(dead.map(m=>`${monName(m)} hat es nicht geschafft. Es ruht nun in der Gedenkstätte deiner Chronik.`),{name:'Nuzlocke'});
+}
+async function chooseDifficulty(){
+  const k=await listMenu({items:[{label:'Leicht',sub:'Gegner etwas schwächer, mehr EP'},{label:'Normal',sub:'So wie gedacht'},{label:'Schwer',sub:'Stärkere Trainer, klügere Gegner'}],w:300,x:90,y:90,rows:3,cancel:false,cur:1,title:'Wie herausfordernd soll dein Abenteuer sein?',rh:30});
+  opt().diff=['leicht','normal','schwer'][k];
+  const n=await listMenu({items:[{label:'Ohne Nuzlocke'},{label:'Nuzlocke-Regeln',sub:'Pro Gebiet nur die erste Chimäre fangbar, Besiegte sind verloren'}],w:360,x:60,y:110,rows:2,cancel:false,title:'Für erfahrene Spieler:',rh:30});
+  opt().nz=n===1;if(opt().nz){G.nzArea={};G.nzGrave=[];}
+}
+async function optionsScreen(){
+  opt();let cur=0;sfx('select');
+  const rows=[
+    {l:'Schwierigkeit',k:'diff',v:['leicht','normal','schwer'],n:['Leicht','Normal','Schwer']},
+    {l:'Textgeschwindigkeit',k:'txt',v:['langsam','normal','schnell','sofort'],n:['Langsam','Normal','Schnell','Sofort']},
+    {l:'Nuzlocke-Regeln',k:'nz',v:[false,true],n:['Aus','An']},
+    {l:'Grafik',k:'classic',v:[false,true],n:['Detailliert','Klassisch']}];
+  const desc={diff:{leicht:'Gegner 1–2 Level schwächer, Gegner-KI wählt oft zufällig, 30 % mehr EP.',normal:'Ausgewogen – so ist das Spiel gedacht.',schwer:'Trainer 3 Level stärker, wilde 1 Level. Gegner wählen immer die beste Attacke.'},
+    txt:{langsam:'Texte laufen gemütlich ein.',normal:'Normales Tempo.',schnell:'Texte laufen dreimal so schnell.',sofort:'Texte erscheinen sofort ganz.'},
+    nz:{false:'Normale Regeln.',true:'Pro Gebiet ist nur die erste wilde Chimäre fangbar (Schillernde immer). Besiegte Chimären sind für immer verloren, Beleber wirken nicht.'},
+    classic:{false:'Detaillierte Grafik.',true:'Einfache klassische Kacheln – schneller auf alten Geräten.'}};
+  const ov=pushOv(()=>{
+    ctx.fillStyle='rgba(8,6,14,.94)';ctx.fillRect(0,0,VW,VH);panel(20,16,VW-40,VH-32,{});
+    T('OPTIONEN',VW/2,26,{size:18,al:'center',font:TITLEFONT,col:'#ffe9a0'});
+    rows.forEach((r,i)=>{const y=62+i*44,sel=i===cur,val=G.opt[r.k]??r.v[0],vi=Math.max(0,r.v.indexOf(val));
+      if(sel){rr(32,y-6,VW-64,36,8);ctx.fillStyle='rgba(242,194,48,.16)';ctx.fill();}
+      T(r.l,46,y+4,{size:14,col:sel?'#ffe27a':'#e8e0d0'});
+      T('◀  '+r.n[vi]+'  ▶',VW-46,y+4,{size:14,al:'right',col:sel?'#fff':'#c8c0d8'});});
+    const r=rows[cur],val=G.opt[r.k]??r.v[0];
+    T(desc[r.k][String(val)]||'',VW/2,246,{size:11,al:'center',col:'#cfd6ee',w:VW-80,sh:false});
+    T('◀ ▶ ändern · B: zurück',VW/2,VH-34,{size:10,al:'center',col:'#9aa6c8',sh:false});
+  });
+  try{for(;;){
+    const k=await Input.next(['up','down','left','right','a','b']);
+    if(k==='b')return;
+    if(k==='up'){cur=(cur+rows.length-1)%rows.length;sfx('select');continue;}
+    if(k==='down'){cur=(cur+1)%rows.length;sfx('select');continue;}
+    const r=rows[cur],vi=Math.max(0,r.v.indexOf(G.opt[r.k]??r.v[0])),ni=(vi+(k==='left'?-1:1)+r.v.length)%r.v.length,nv=r.v[ni];
+    if(r.k==='nz'&&nv===true){popOv(ov);const a=await ask('Nuzlocke ab jetzt aktivieren? Besiegte Chimären sind dann für immer verloren.');pushOv(ov);if(a!==0)continue;G.nzArea={};G.nzGrave=G.nzGrave||[];}
+    G.opt[r.k]=nv;sfx('select');
+    if(r.k==='classic'&&W.m){W.m._hd=null;}
+  }}finally{popOv(ov);}
+}
+
+/* ---------- Grafik vorladen: Karte erscheint erst, wenn ihre Bilder da sind ---------- */
+async function mapReady(m,maxMs=6000){
+  if(!m||(G.opt&&G.opt.classic))return;
+  const keys=[];
+  if(m.indoor){try{keys.push(...hiSpec(m).files);}catch(e){}}
+  else{const H=HD_THEMES[m.theme];if(H)keys.push(...hdFiles(H));}
+  (m.npcs||[]).forEach(n=>{const k=hdCharKey(n,false);if(k)'dulr'.split('').forEach(d=>keys.push(charFile(k,d)));});
+  const need=[...new Set(keys)].filter(k=>!PIC[k]);
+  if(need.length)await Promise.race([loadOw(need).catch(()=>{}),sleep(maxMs)]);
+  if(m.indoor){try{const s=hiSpec(m);if(s.files.every(f=>PIC[f]))HI_READY.add(s.files.join('|'));}catch(e){}}
+  else{const H=HD_THEMES[m.theme];if(H&&hdFiles(H).every(k=>PIC[k]))H._ready=true;}
+}
 'use strict';
 /* ============ START, NEUES SPIEL, HAUPTSCHLEIFE ============ */
 function resetGame(){
@@ -6602,6 +6687,7 @@ async function newGame(){
   const g=await choose(['Junge','Mädchen'],{x:170,y:120,w:140,cancel:false});
   G.girl=g===1;
   G.name=await nameEntry();
+  await chooseDifficulty();
   await say(`${G.name}. Kind des Forschers Aldric, der vor drei Jahren in die Berge ging und nicht zurückkehrte.`,{});
   await fadeTo(1,500);popOv(bgOv);loadMap('lindenheim_haus',4,5,'up');G.started=true;
   await frame();await fadeTo(0,500);
