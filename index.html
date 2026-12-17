@@ -349,8 +349,8 @@ async function ask(q,labels=['Ja','Nein'],o={}){
 }
 'use strict';
 /* ============ DATEN: Typen, Attacken, Chimären, Items ============ */
-const TYPES=['Normal','Feuer','Wasser','Pflanze','Elektro','Eis','Kampf','Gift','Erde','Flug','Psycho','Käfer','Gestein','Geist','Drache','Unlicht','Stahl','Licht'];
-const TCOL={Normal:'#a8a48a',Feuer:'#ee7a30',Wasser:'#4f8fe8',Pflanze:'#5fb84a',Elektro:'#f2cc30',Eis:'#86d0dc',Kampf:'#c0402e',Gift:'#a050b8',Erde:'#d0a858',Flug:'#98a8f0',Psycho:'#f05888',Käfer:'#a0b828',Gestein:'#b8a038',Geist:'#6a5a98',Drache:'#6a48e8',Unlicht:'#6a5448',Stahl:'#a8aac0',Licht:'#f2d880'};
+const TYPES=['Normal','Feuer','Wasser','Pflanze','Elektro','Eis','Kampf','Gift','Erde','Flug','Psycho','Käfer','Gestein','Geist','Drache','Unlicht','Stahl','Licht','Kristall'];
+const TCOL={Normal:'#a8a48a',Feuer:'#ee7a30',Wasser:'#4f8fe8',Pflanze:'#5fb84a',Elektro:'#f2cc30',Eis:'#86d0dc',Kampf:'#c0402e',Gift:'#a050b8',Erde:'#d0a858',Flug:'#98a8f0',Psycho:'#f05888',Käfer:'#a0b828',Gestein:'#b8a038',Geist:'#6a5a98',Drache:'#6a48e8',Unlicht:'#6a5448',Stahl:'#a8aac0',Licht:'#f2d880',Kristall:'#8a5cd8'};
 const CHART={
   Normal:{Gestein:.5,Stahl:.5,Geist:0},
   Feuer:{Feuer:.5,Wasser:.5,Pflanze:2,Eis:2,Käfer:2,Gestein:.5,Drache:.5,Stahl:2},
@@ -369,8 +369,10 @@ const CHART={
   Drache:{Drache:2,Stahl:.5,Licht:0},
   Unlicht:{Kampf:.5,Psycho:2,Geist:2,Unlicht:.5,Licht:.5},
   Stahl:{Feuer:.5,Wasser:.5,Elektro:.5,Eis:2,Gestein:2,Stahl:.5,Licht:2},
-  Licht:{Feuer:.5,Kampf:2,Gift:.5,Drache:2,Unlicht:2,Stahl:.5}
+  Licht:{Feuer:.5,Kampf:2,Gift:.5,Drache:2,Unlicht:2,Stahl:.5,Kristall:.5},
+  Kristall:{Geist:2,Psycho:2,Flug:2,Kristall:.5,Stahl:.5,Kampf:.5}
 };
+['Kampf','Erde','Stahl'].forEach(t=>CHART[t].Kristall=2);['Geist','Psycho','Elektro'].forEach(t=>CHART[t].Kristall=.5);CHART.Gift.Kristall=0;
 function typeEff(mt,types){let m=1;for(const t of types){const v=CHART[mt]&&CHART[mt][t];if(v!==undefined)m*=v;}return m;}
 
 /* ---- Attacken: M(Name,Typ,Stärke,Genauigkeit,AP,Effekte) ----
@@ -454,8 +456,11 @@ M('Stahlgericht','Stahl',140,90,5,{sig:1});
 M('Funkelstrahl','Licht',40,100,25);M('Glanzschuss','Licht',60,100,20);M('Zauberschein','Licht',80,100,10);
 M('Mondstrahl','Licht',95,100,15,{debuff:['spa',-1,30]});M('Heilglanz','Licht',0,0,10,{heal:.5});M('Charme','Licht',0,100,20,{debuff:['atk',-2]});
 M('Sonnenurteil','Licht',140,90,5,{sig:1});
-const PHYS_RX=/Steinwurf|Felsgrab|Steinhagel|Erdbeben|Buddler|Eissplitter|Meteorfall|Erdenbruch|Titanenfaust|Himmelssturz|Lehmschelle|Schattenstoß|Weltenbrecher|Schwarmsturm|Stahlgericht|Felsenhieb|Schlitzer/;
-const CONTACT_RX=/Rempler|Kratzer|Schnellangriff|Kopfnuss|Wuchtschlag|Körperschlag|Kraftstoß|Urgewalt|biss|Biss|Feuerrad|zahn|schweif|Rankenhieb|Funkensprung|Karateschlag|Doppelkick|Durchbruch|Kreuzhieb|Nahkampf|stachel|hieb|Buddler|Flügelschlag|Sturzflug|Kreuzschere|Megahorn|Kopfstoß|Schlecker|klaue|Wutanfall|Finte|Knirscher|Stahlflügel|Eisenschädel|faust|Weltenbrecher/;
+M('Kristallsplitter','Kristall',40,100,30,{crit:1});M('Spiegelglanz','Kristall',0,0,20,{buff:['spd',2]});M('Bannlicht','Kristall',65,100,20,{debuff:['atk',-1,30]});
+M('Geodenschlag','Kristall',80,100,15);M('Facettenschild','Kristall',0,0,20,{buff:['def',1],buff2:['spd',1]});M('Prismastrahl','Kristall',90,100,10,{conf:20});
+M('Kristallhaut','Kristall',0,0,10,{heal:.5});M('Splittersturm','Kristall',110,85,5);
+const PHYS_RX=/Kristallsplitter|Geodenschlag|Steinwurf|Felsgrab|Steinhagel|Erdbeben|Buddler|Eissplitter|Meteorfall|Erdenbruch|Titanenfaust|Himmelssturz|Lehmschelle|Schattenstoß|Weltenbrecher|Schwarmsturm|Stahlgericht|Felsenhieb|Schlitzer/;
+const CONTACT_RX=/Geodenschlag|Rempler|Kratzer|Schnellangriff|Kopfnuss|Wuchtschlag|Körperschlag|Kraftstoß|Urgewalt|biss|Biss|Feuerrad|zahn|schweif|Rankenhieb|Funkensprung|Karateschlag|Doppelkick|Durchbruch|Kreuzhieb|Nahkampf|stachel|hieb|Buddler|Flügelschlag|Sturzflug|Kreuzschere|Megahorn|Kopfstoß|Schlecker|klaue|Wutanfall|Finte|Knirscher|Stahlflügel|Eisenschädel|faust|Weltenbrecher/;
 for(const n in MV){MV[n].contact=CONTACT_RX.test(n)&&MV[n].p>0;MV[n].cat=MV[n].p<=0?'status':(MV[n].contact||PHYS_RX.test(n))?'phys':'spec';}
 const SIGMOVE={Normal:'Weltenbrecher',Feuer:'Lavastrahl',Wasser:'Abyssflut',Pflanze:'Weltenbaum',Elektro:'Donnerkeil',Eis:'Ewiges Eis',Kampf:'Titanenfaust',Gift:'Pestnebel',Erde:'Erdenbruch',Flug:'Himmelssturz',Psycho:'Geistesbruch',Käfer:'Schwarmsturm',Gestein:'Meteorfall',Geist:'Seelenraub',Drache:'Drachenzorn',Unlicht:'Finsternis',Stahl:'Stahlgericht',Licht:'Sonnenurteil'};
 
@@ -478,7 +483,8 @@ const POOL={
   Drache:[[1,'Drachenatem'],[18,'Drachentanz'],[24,'Drachenklaue'],[34,'Drachenpuls'],[44,'Wutanfall'],[56,'Draco-Meteor']],
   Unlicht:[[1,'Biss'],[8,'Schreckgesicht'],[14,'Finte'],[20,'Nachthieb'],[26,'Schurkenplan'],[32,'Knirscher'],[38,'Finsteraura'],[48,'Schattensturm']],
   Stahl:[[1,'Metallklaue'],[12,'Eisenabwehr'],[18,'Stahlflügel'],[26,'Eisenschädel'],[34,'Lichtkanone'],[44,'Eisenschweif']],
-  Licht:[[1,'Funkelstrahl'],[8,'Charme'],[14,'Glanzschuss'],[22,'Heilglanz'],[28,'Zauberschein'],[40,'Mondstrahl']]
+  Licht:[[1,'Funkelstrahl'],[8,'Charme'],[14,'Glanzschuss'],[22,'Heilglanz'],[28,'Zauberschein'],[40,'Mondstrahl']],
+  Kristall:[[1,'Kristallsplitter'],[8,'Spiegelglanz'],[14,'Bannlicht'],[20,'Geodenschlag'],[26,'Facettenschild'],[32,'Prismastrahl'],[38,'Kristallhaut'],[46,'Splittersturm']]
 };
 /* Sofort-K.O.-Attacken lernen nur bestimmte Arten spät */
 const EXTRA_LEARN={Granitkoloss:[[55,'Erdspalte']],Bohrwurm:[[52,'Erdspalte']],Gletscherbär:[[55,'Eiszeit']],Robbenfürst:[[56,'Eiszeit']],Nagerkönig:[[50,'Schicksalsschlag']],Seelenfresser:[[56,'Seelenfänger']],Irrlicht:[[50,'Seelenfänger']],Kampfmeister:[[50,'Schicksalsschlag']]};
@@ -608,8 +614,8 @@ Urklaue|Gestein/Drache|quad|A|40>Rexklaue|#a07858|spikes
 Rexklaue|Gestein/Drache|quad|A||#805838|spikes,horns,mane
 Urschwinge|Gestein/Flug|bird|S|40>Steinschwinge|#a89878|crest
 Steinschwinge|Gestein/Flug|bird|S||#887858|crest,bigwings,rocks
-Kristallin|Gestein/Licht|blob|T|38>Kristallkönig|#a8d8f0|sparkle,rocks
-Kristallkönig|Gestein/Licht|golem|T||#7ab8e0|sparkle,rocks,halo
+Kristallin|Kristall/Gestein|blob|T|38>Kristallkönig|#a8d8f0|sparkle,rocks
+Kristallkönig|Kristall/Gestein|golem|T||#7ab8e0|sparkle,rocks,halo
 Dünenwurm|Drache/Erde|serpent|A|38>Sandwyrm|#d8b878|spikes
 Sandwyrm|Drache/Erde|serpent|A||#c09850|spikes,wings,horns
 Pharaxis|Erde/Geist|golem|A||#c8a858|spikes,halo,legend
@@ -759,7 +765,7 @@ Panzerdrache|Drache/Stahl|dragon|T||#606878|wings,horns,spikes
 Nixwurm|Drache/Wasser|serpent|S|30>Meeresdrache|#50a8c8|spikes
 Meeresdrache|Drache/Wasser|serpent|S|50>Tiefseedrache|#3080a8|spikes
 Tiefseedrache|Drache/Wasser|leviathan|T||#1a4a7a|finhead,fins,spikes
-Kristalldrache|Drache/Licht|dragon|T||#b0e0f8|wings,horns
+Kristalldrache|Kristall/Drache|dragon|T||#b0e0f8|wings,horns
 Aschedrache|Drache/Feuer|dragon|A||#5a4040|wings,horns
 Nebeldrache|Drache/Geist|serpent|S||#b0b8c8|spikes
 Wolkendrache|Drache/Flug|serpent|T||#f0f4f8|spikes
@@ -780,7 +786,7 @@ Würgnatter|Gift|serpent|A|40>Basiliskar|#6a3a90|spikes
 Basiliskar|Gift/Unlicht|serpent|A||#3a1a5a|spikes
 Frostflocke|Eis|spirit|S|22>Eisblume|#e0f0ff|sparkle
 Eisblume|Eis|spirit|S|40>Kristallfee|#c0e0f8|sparkle
-Kristallfee|Eis/Licht|spirit|S||#a0d0f8|sparkle,spikes
+Kristallfee|Kristall/Eis|spirit|S||#a0d0f8|sparkle,spikes
 Kükling|Normal/Flug|bird|B|16>Kampfhahn|#f0d870|crest
 Kampfhahn|Normal/Kampf|bird|A|34>Hahnenkaiser|#e08a40|crest
 Hahnenkaiser|Kampf/Flug|bird|A||#c04a2a|crest,spikes
@@ -1790,6 +1796,7 @@ function typeIcon(cx,cy,r,t){
     case'Drache':g.beginPath();g.moveTo(-5,6);g.quadraticCurveTo(-6,-4,4,-6.5);g.quadraticCurveTo(-1,-2,2,6);g.closePath();g.fill();break;
     case'Unlicht':g.beginPath();g.arc(0,0,5.8,0,7);g.fill();g.fillStyle=TCOL[t];g.beginPath();g.arc(2.6,-1.8,5,0,7);g.fill();break;
     case'Stahl':g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;g.lineTo(Math.cos(a)*6,Math.sin(a)*6);}g.closePath();g.fill();g.fillStyle=TCOL[t];g.beginPath();g.arc(0,0,2.4,0,7);g.fill();break;
+    case'Kristall':P([[0,-6.5],[5,-1.5],[0,6.5],[-5,-1.5]]);g.strokeStyle=TCOL[t];g.lineWidth=1.2;g.beginPath();g.moveTo(-5,-1.5);g.lineTo(5,-1.5);g.moveTo(0,-6.5);g.lineTo(-1.6,-1.5);g.lineTo(0,6.5);g.lineTo(1.6,-1.5);g.closePath();g.stroke();break;
     case'Licht':g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?2.6:6.5;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}g.closePath();g.fill();break;
   }
   g.restore();
@@ -3321,6 +3328,7 @@ async function useMove(att,def,slot,attIsFoe){
     await fxp;
     if(mv.fx.buff)await changeStage(att,mv.fx.buff[0],mv.fx.buff[1],attIsFoe);
     if(mv.fx.buff2)await changeStage(att,mv.fx.buff2[0],mv.fx.buff2[1],attIsFoe);
+    if(mv.fx.buff2)await changeStage(att,mv.fx.buff2[0],mv.fx.buff2[1],attIsFoe);
     if(mv.fx.conf){if(def.conf||abOf(def).nosleep)await bm('Aber es schlägt fehl!');else if(Math.random()*100<mv.a){def.conf=rnd(2,5);await bm(`${dn} wurde verwirrt!`);}else await bm('Aber es schlägt fehl!');}
     if(mv.fx.debuff)await changeStage(def,mv.fx.debuff[0],mv.fx.debuff[1],!attIsFoe);
     if(mv.fx.st){if(def.st)await bm('Aber es schlägt fehl!');else await applyStatus(def,mv.fx.st[0],!attIsFoe);}
@@ -3915,7 +3923,7 @@ async function runDouble(o){
   return result;
 }
 /* ===== Attacken-Animationen je Typ: Flug-Phase (Geschoss) + Treffer-Phase ===== */
-const FX_RANGED=new Set(['Feuer','Wasser','Pflanze','Elektro','Eis','Gift','Psycho','Geist','Drache','Unlicht','Licht','Flug','Gestein','Stahl','Käfer','Köder','Stein']);
+const FX_RANGED=new Set(['Kristall','Feuer','Wasser','Pflanze','Elektro','Eis','Gift','Psycho','Geist','Drache','Unlicht','Licht','Flug','Gestein','Stahl','Käfer','Köder','Stein']);
 async function moveFx(type,x,y,o={}){
   const f={type,t:0,x,y,ph:'hit',seed:Math.random()*1000};BS.fx=f;
   if(o.from&&FX_RANGED.has(type)&&o.cat!=='phys'){f.ph='proj';f.fx=o.from[0];f.fy=o.from[1];await tween(type==='Elektro'||type==='Licht'?260:380,t=>{f.t=t;});f.t=0;f.ph='hit';}
@@ -3923,7 +3931,7 @@ async function moveFx(type,x,y,o={}){
   await tween(type==='Köder'||type==='Stein'?420:640,t=>{f.t=t;if(BS.flash)BS.flash.t=t;});
   if(BS.fx===f)BS.fx=null;BS.flash=null;
 }
-const FX_FLASH={Feuer:'255,140,40',Elektro:'255,240,120',Eis:'200,240,255',Psycho:'255,120,190',Geist:'90,40,140',Unlicht:'20,10,30',Drache:'120,80,255',Licht:'255,250,210',Kampf:'255,255,255',Gestein:'160,130,80',Erde:'170,120,60'};
+const FX_FLASH={Kristall:'180,150,255',Feuer:'255,140,40',Elektro:'255,240,120',Eis:'200,240,255',Psycho:'255,120,190',Geist:'90,40,140',Unlicht:'20,10,30',Drache:'120,80,255',Licht:'255,250,210',Kampf:'255,255,255',Gestein:'160,130,80',Erde:'170,120,60'};
 const fxR=(s,i)=>{const v=Math.sin(s*12.9898+i*78.233)*43758.5453;return v-Math.floor(v);};
 function fxGlow(x,y,r,rgb,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
 function fxBubble(x,y,r,col,a){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(x-r*.35,y-r*.35,r*.28,0,7);ctx.fill();ctx.restore();}
@@ -3989,6 +3997,9 @@ function drawHit(f){
       else if(f.type==='Geist'){for(let i=0;i<10;i++){const a=i*.9+t*3,r=8+t*44;fxGlow(x+Math.cos(a)*r,y+Math.sin(a)*r*.8,16,'80,30,110',.9*out);}fxGlow(x,y,30,'150,90,220',.5*out);}
       else{for(let i=0;i<9;i++){const yy=y+40-t*110-i*10;fxGlow(x+Math.sin(t*10+i)*14,yy,20-i,i%2?'120,80,255':'90,160,255',.75*out);}for(let i=0;i<8;i++)star(ctx,x+(fxR(s,i)-.5)*80,y+(fxR(s,i+3)-.5)*70,4,'#c8b0ff');}}break;
     case'Stahl':for(let i=0;i<2;i++)fxSlash(x,y,80,i?-.7:.7,Math.max(0,t-i*.1),'#e8ecf8',5);for(let i=0;i<10;i++){const a=fxR(s,i)*6.28,r=t*50;ctx.fillStyle='#ffffff';ctx.fillRect(x+Math.cos(a)*r,y+Math.sin(a)*r,3,3);}break;
+    case'Kristall':{for(let i=0;i<12;i++){const a=i*Math.PI/6+fxR(s,i)*.4,r=6+t*58*(.6+fxR(s,i+3)*.6),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r,z=5+fxR(s,i+5)*5;
+      ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.globalAlpha=out;ctx.fillStyle=i%3?'#c8b0ff':'#f0e8ff';ctx.beginPath();ctx.moveTo(0,-z);ctx.lineTo(z*.45,0);ctx.lineTo(0,z);ctx.lineTo(-z*.45,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#6a40c0';ctx.lineWidth=1;ctx.stroke();ctx.restore();}
+      fxGlow(x,y,24+t*30,'170,140,255',.6*out);break;}
     case'Licht':{const gg=ctx.createRadialGradient(x,y,2,x,y,30+t*50);gg.addColorStop(0,`rgba(255,255,220,${.95*out})`);gg.addColorStop(1,'rgba(255,230,130,0)');ctx.fillStyle=gg;ctx.fillRect(x-90,y-90,180,180);for(let i=0;i<8;i++){const a=i*.785+t*2,r=10+t*50;star(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r,6*out+2,'#fff4b0');}}break;
     case'Köder':for(let i=0;i<6;i++){const a=-Math.PI*fxR(s,i),v=20+fxR(s,i+2)*20;ctx.fillStyle='#a8743a';ctx.beginPath();ctx.arc(x+Math.cos(a)*v*t,y+30+Math.sin(a)*v*t+t*t*30,2.5,0,7);ctx.fill();}break;
     case'Stein':star(ctx,x,y-10,14*out+4,'#fff4b0');break;
@@ -5332,7 +5343,7 @@ function buildAkt2(){
   gateDoor(tp,tp.D.spec,()=>flag('badge9'),'Zwei Akolythen versperren den Eingang: „Nur für Mitarbeiter.“');
   const hq2=makeArena('hq2',null,null,{name:'Konzernturm – Archiv',theme:'g_orden',music:'hq',
     trainers:[grunt([['Nachtschwinge',54],['Irrlicht',54]],2)],
-    boss:{id:'hq2_boss',look:'admin',name:'Nyx',sight:0,tr:TRN('Ordens-Admin','Nyx','admin',[['Nachtpanther',55],['Flammengeist',55],['Nachtschwinge',56],['Dämmerkauz',56]],
+    boss:{id:'hq2_boss',look:'admin',name:'Nyx',sight:0,tr:TRN('Ordens-Admin','Nyx','admin',[['Nachtpanther',55],['Kristallkönig',55],['Nachtschwinge',56],['Dämmerkauz',56]],
       'Nyx. Ich verwalte das Archiv. Hier steht alles: jede gebrochene Bindung, jede Chimäre, die ihren Menschen verlassen wollte. Ihr nennt es Freundschaft. Wir nennen es Gefangenschaft.','… Vielleicht ist es beides.',{boss:true,reward:3500,after:'Nyx blättert in einem Buch und sagt nichts mehr.'})},
     topDoor:{to:'hq3',tx:6,ty:13,cond:()=>flag('tr_hq2_boss'),msg:'Eine schwere Tür. Nyx trägt den Schlüssel.'}});
   hq2.warps.push({x:6,y:14,to:'hq1',tx:6,ty:2,sfx:'door',dir:'down'});
